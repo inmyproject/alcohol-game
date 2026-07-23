@@ -36,12 +36,16 @@ const ICONS = {
   cleanse: "◈",
 };
 
-function render() {
+function render({ preservePlayScroll = false } = {}) {
   clearTimeout(transitionTimer);
+  const previousPane = preservePlayScroll
+    ? document.querySelector("#play-pane")
+    : null;
+  const previousScrollTop = previousPane?.scrollTop ?? null;
   document.body.dataset.screen = engine.state.screen;
 
   if (engine.state.screen === "home") renderHome();
-  else if (engine.state.screen === "game") renderGame();
+  else if (engine.state.screen === "game") renderGame({ previousScrollTop });
   else if (engine.state.screen === "gameover") renderGameOver();
   else renderSummary();
 
@@ -80,7 +84,7 @@ function renderHome() {
   `;
 }
 
-function renderGame() {
+function renderGame({ previousScrollTop = null } = {}) {
   const scene = engine.scene;
   const art = SCENE_ART[scene.art];
   app.innerHTML = `
@@ -101,7 +105,10 @@ function renderGame() {
   `;
   requestAnimationFrame(() => {
     const pane = document.querySelector("#play-pane");
-    if (pane && scene.type !== "battle") pane.scrollTop = pane.scrollHeight;
+    if (!pane || scene.type === "battle") return;
+    pane.scrollTop = previousScrollTop === null
+      ? pane.scrollHeight
+      : previousScrollTop;
   });
 }
 
@@ -799,7 +806,7 @@ function handleClick(event) {
   if (target.dataset.buy) {
     const result = engine.buyItem(target.dataset.buy);
     toastMessage = result.message;
-    render();
+    render({ preservePlayScroll: true });
     return;
   }
   if (target.dataset.use) {
